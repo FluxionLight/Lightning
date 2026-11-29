@@ -13,6 +13,7 @@ pub mod ocr {
     pub mod win;
 }
 use pdf::{OutlineEntry, PdfDocumentInfo, PdfState, RenderedPage};
+use pdf::{paper::PaperAppearance, TextCharacter};
 use storage::{Identity, LoadResult, ReadingStore};
 use tauri::{AppHandle, Manager};
 
@@ -63,12 +64,18 @@ async fn render_page(
     tab_id: u64,
     page_index: u32,
     zoom: f32,
+    appearance: Option<PaperAppearance>,
 ) -> Result<RenderedPage, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        app.state::<PdfState>().render(tab_id, page_index, zoom)
+        app.state::<PdfState>().render_with_appearance(tab_id, page_index, zoom, appearance.unwrap_or_default())
     })
     .await
     .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn page_text_layout(app: AppHandle, tab_id: u64, page_index: u32) -> Result<Vec<TextCharacter>, String> {
+    tauri::async_runtime::spawn_blocking(move || app.state::<PdfState>().text_layout(tab_id, page_index))
+        .await.map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn get_outline(app: AppHandle, tab_id: u64) -> Result<Vec<OutlineEntry>, String> {
@@ -198,6 +205,7 @@ pub fn run() {
             open_pdf,
             close_pdf,
             render_page,
+            page_text_layout,
             get_outline,
             load_reading_state,
             save_reading_state,
@@ -214,6 +222,7 @@ pub fn run() {
         open_pdf,
         close_pdf,
         render_page,
+        page_text_layout,
         get_outline,
         load_reading_state,
         save_reading_state,

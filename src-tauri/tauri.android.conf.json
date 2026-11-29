@@ -5,6 +5,6 @@
   },
   "bundle": {
     "resources": {},
-    "android": { "minSdkVersion": 26, "versionCode": 7000 }
+    "android": { "minSdkVersion": 26, "versionCode": 8000 }
   }
 }

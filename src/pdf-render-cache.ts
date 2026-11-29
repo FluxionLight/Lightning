@@ -1,12 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { RenderedPage } from "./types";
+import type { RenderedPage, PaperAppearance } from "./types";
+import { paperAppearanceKey } from "./paper-appearance";
 
-export interface PageRequest { tabId: number; pageIndex: number; zoom: number }
+export interface PageRequest { tabId: number; pageIndex: number; zoom: number; appearance?: PaperAppearance }
 type Task = {
   key: string; request: PageRequest; promise: Promise<RenderedPage | null>;
   resolve(value: RenderedPage | null): void; reject(error: unknown): void;
 };
-const keyFor = (r: PageRequest): string => `${r.tabId}:${r.pageIndex}:${r.zoom.toFixed(3)}`;
+const keyFor = (r: PageRequest): string => `${r.tabId}:${r.pageIndex}:${r.zoom.toFixed(3)}:${paperAppearanceKey(r.appearance)}`;
 
 /** One native render in flight, latest foreground wins, bounded LRU for PNG strings. */
 export class PdfRenderCache {

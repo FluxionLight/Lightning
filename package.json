@@ -1,7 +1,7 @@
 {
   "name": "lightning-reader",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -9,8 +9,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node tests/logic.mjs && node tests/reader-ui.mjs && node tests/desk-ui.mjs && node tests/scroll-shell-ui.mjs && node tests/document-zoom-ui.mjs && node tests/workspace-ui.mjs && node tests/tab-motion-ui.mjs && node tests/document-outline-ui.mjs && node tests/paper-toggle-ui.mjs && node tests/lazy-desk-ui.mjs",
+    "test": "node tests/logic.mjs && node tests/reader-ui.mjs && node tests/desk-ui.mjs && node tests/scroll-shell-ui.mjs && node tests/document-zoom-ui.mjs && node tests/workspace-ui.mjs && node tests/tab-motion-ui.mjs && node tests/document-outline-ui.mjs && node tests/paper-toggle-ui.mjs && node tests/lazy-desk-ui.mjs && node tests/content-ui.mjs",
     "test:input": "node tests/input-mobile-ui.mjs",
+    "test:content": "node tests/content-ui.mjs",
     "test:lazy": "node tests/lazy-desk-ui.mjs",
     "test:paper": "node tests/paper-toggle-ui.mjs",
     "test:outline": "node tests/document-outline-ui.mjs",

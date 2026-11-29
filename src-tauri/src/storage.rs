@@ -157,6 +157,11 @@ pub fn validate(v: &Value, id: &str, path: &str) -> Result<(), String> {
     {
         return Err("阅读形式或适配方式无效".into());
     }
+    if let Some(appearance) = v.get("paperAppearance") {
+        if !appearance.is_object() || serde_json::from_value::<crate::pdf::paper::PaperAppearance>(appearance.clone()).is_err() {
+            return Err("纸张效果设置无效".into());
+        }
+    }
     for key in ["paperLayout", "paperReadingViews"] {
         if let Some(layout) = v.get(key) {
             if !layout.is_object() {
@@ -263,6 +268,13 @@ mod tests {
         store.save(state.clone()).unwrap();
         store.save(state.clone()).unwrap();
         assert_eq!(store.load(&id, path).unwrap().state.unwrap()["page"], 4);
+        let mut colored = state.clone();
+        colored["paperAppearance"] = serde_json::json!({"tone":"dark","invertImages":false,"deepen":true});
+        store.save(colored).unwrap();
+        assert_eq!(store.load(&id, path).unwrap().state.unwrap()["paperAppearance"]["tone"], "dark");
+        let mut invalid_paper = state.clone();
+        invalid_paper["paperAppearance"] = serde_json::json!({"tone":"unknown"});
+        assert!(store.save(invalid_paper).is_err());
         assert_eq!(store.load(&id, path).unwrap().state.unwrap()["paperLayout"]["after"]["desk"],serde_json::json!({"x":-400,"y":1700}));
         let mut invalid = state.clone();
         invalid["zoom"] = serde_json::json!(99);

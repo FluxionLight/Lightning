@@ -25,6 +25,18 @@ use std::sync::{Mutex, OnceLock};
 use base64::Engine;
 use pdfium_render::prelude::*;
 use serde::Serialize;
+pub mod paper;
+use paper::{PaperAppearance, PaperTone};
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextCharacter {
+    pub text: String,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
 
 /// The process-wide PDFium engine, bound lazily on first use.
 ///
@@ -214,6 +226,12 @@ impl PdfState {
     /// Renders `page_index` of the document `tab_id` at `zoom`, returning a
     /// base64 PNG together with the page's natural point dimensions.
     pub fn render(&self, tab_id: u64, page_index: u32, zoom: f32) -> Result<RenderedPage, String> {
+        self.render_with_appearance(tab_id, page_index, zoom, PaperAppearance::default())
+    }
+
+    pub fn render_with_appearance(
+        &self, tab_id: u64, page_index: u32, zoom: f32, appearance: PaperAppearance,
+    ) -> Result<RenderedPage, String> {
         if !zoom.is_finite() || !(0.1..=8.0).contains(&zoom) {
             return Err("缩放必须在 10%–800% 之间".into());
         }
@@ -235,9 +253,21 @@ impl PdfState {
             ));
         }
 
-        let page = pages
+        let original_page = pages
             .get(index)
             .map_err(|e| format!("failed to fetch page {index}: {e}"))?;
+
+        let mut copy;
+        let copied_page;
+        let page = if appearance.tone == PaperTone::Dark && !appearance.invert_images {
+            copy = pdfium()?.create_new_pdf().map_err(|e| e.to_string())?;
+            copy.pages_mut().copy_page_from_document(&loaded.document, index, 0).map_err(|e| e.to_string())?;
+            copied_page = copy.pages().get(0).map_err(|e| e.to_string())?;
+            paper::preserve_images(&copied_page, &copy, appearance)?;
+            &copied_page
+        } else {
+            &original_page
+        };
 
         let (page_width_pt, page_height_pt) = (page.width().value, page.height().value);
 
@@ -253,11 +283,15 @@ impl PdfState {
             .set_target_width(target_width)
             .set_maximum_height(MAX_RENDER_HEIGHT);
 
-        let image = page
+        let mut image = page
             .render_with_config(&config)
             .map_err(|e| format!("failed to render page {index}: {e}"))?
             .as_image()
-            .map_err(|e| format!("failed to read rendered bitmap: {e}"))?;
+            .map_err(|e| format!("failed to read rendered bitmap: {e}"))?.to_rgba8();
+
+        if appearance.tone != PaperTone::Normal || appearance.deepen {
+            paper::apply(&mut image, appearance);
+        }
 
         let (width_px, height_px) = (image.width(), image.height());
 
@@ -274,6 +308,37 @@ impl PdfState {
             page_height_pt,
             image_base64: base64::engine::general_purpose::STANDARD.encode(&png),
         })
+    }
+
+    pub fn text_layout(&self, tab_id: u64, page_index: u32) -> Result<Vec<TextCharacter>, String> {
+        let docs = self.inner.lock().map_err(|_| "PDF lock poisoned")?;
+        let loaded = docs.get(&tab_id).ok_or("PDF 已关闭")?;
+        let page = loaded.document.pages().get(page_index.try_into().map_err(|_| "页码超出范围")?)
+            .map_err(|e| e.to_string())?;
+        let text = page.text().map_err(|e| e.to_string())?;
+        let chars = text.chars();
+        if chars.len() > 100_000 { return Err("本页文字过多，暂时无法建立选择层".into()); }
+        // Coordinate conversion includes intrinsic page rotation and crop box offsets.
+        let width = 100_000;
+        let height = (width as f32 * page.height().value / page.width().value).round().max(1.0) as i32;
+        let config = PdfRenderConfig::new().set_target_width(width).set_target_height(height);
+        let mut result = Vec::with_capacity(chars.len() as usize);
+        for character in chars.iter() {
+            let Some(value) = character.unicode_char().filter(|c| *c != '\0' && (!c.is_control() || *c == '\n')) else { continue };
+            let Ok(bounds) = character.loose_bounds().or_else(|_| character.tight_bounds()) else { continue };
+            let corners = [
+                (bounds.left(), bounds.top()), (bounds.right(), bounds.top()),
+                (bounds.left(), bounds.bottom()), (bounds.right(), bounds.bottom()),
+            ];
+            let points: Vec<_> = corners.into_iter().map(|(x, y)| page.points_to_pixels(x, y, &config)).collect::<Result<_, _>>()
+                .map_err(|e| e.to_string())?;
+            let left = points.iter().map(|p| p.0).min().unwrap() as f32 / width as f32;
+            let top = points.iter().map(|p| p.1).min().unwrap() as f32 / height as f32;
+            let right = points.iter().map(|p| p.0).max().unwrap() as f32 / width as f32;
+            let bottom = points.iter().map(|p| p.1).max().unwrap() as f32 / height as f32;
+            result.push(TextCharacter { text: value.to_string(), x: left, y: top, width: right - left, height: bottom - top });
+        }
+        Ok(result)
     }
 
     /// 渲染指定页为位图（不编码 PNG），供 OCR 等内部功能使用。

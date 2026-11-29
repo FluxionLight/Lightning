@@ -1,6 +1,6 @@
 [package]
 name = "lightning"
-version = "0.7.0"
+version = "0.8.0"
 description = "Lightning — a focused local PDF reader"
 license = "MIT"
 authors = ["Lightning"]

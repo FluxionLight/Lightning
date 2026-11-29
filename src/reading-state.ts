@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { defaultPaperLayout, normalizePaperLayout, normalizeReadingViews } from "./paper-layout";
 import type { DocumentIdentity, DocumentReadingState, PdfTab } from "./types";
+import { normalizePaperAppearance } from "./paper-appearance";
 
 export function normalizeState(identity: DocumentIdentity, value?: Partial<DocumentReadingState> | null): DocumentReadingState {
   const number = (v: unknown, min: number, max: number, fallback: number) => typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
@@ -9,6 +10,7 @@ export function normalizeState(identity: DocumentIdentity, value?: Partial<Docum
     page: Math.floor(number(value?.page, 0, 1000000, 0)), zoom: number(value?.zoom, .1, 8, 1),
     fitMode: value?.fitMode === "none" || value?.fitMode === "width" ? value.fitMode : "page",
     readingMode: value?.readingMode === "paper" ? "paper" : "standard",
+    paperAppearance: normalizePaperAppearance(value?.paperAppearance),
     paperLayout: normalizePaperLayout(value?.paperLayout ?? defaultPaperLayout()),
     paperReadingViews: normalizeReadingViews(value?.paperReadingViews),
     anchor: value?.anchor && Number.isInteger(value.anchor.page) && value.anchor.page >= 0 ? {

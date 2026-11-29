@@ -28,6 +28,8 @@ import {isAndroid} from "./platform";
 import "./mobile.css";
 import {initTouchInput} from "./touch-input";
 import {initReaderScroll} from "./reader-scroll";
+import "./pdf-content.css";
+import { openPaperSettings } from "./paper-settings";
 
 const $ = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T;
 function status(text:string,error=false):void { $("status").textContent=text; $("status").classList.toggle("error",error); }
@@ -57,6 +59,10 @@ function refresh():void {
   const tab = viewer.activeTab;
   viewer.desk.sync(viewer.tabList,tab?.id??null);
   viewer.desk.root.dataset.ink=viewer.laser.mode;
+  if (viewer.laser.mode !== "off" && viewer.selectingText) {
+    viewer.selectingText = false;
+    viewer.desk.root.dataset.textSelection = "false";
+  }
   const signature = viewer.desk.mode+"|"+viewer.tabList.map(t=>`${t.id}:${t.id===tab?.id}:${viewer.desk.isStowed(t.id)}`).join("|");
   if (signature!==tabsSignature) { tabsSignature=signature; renderTabs(); }
   const busy = $("pdf-viewport").getAttribute("aria-busy")==="true";
@@ -83,8 +89,11 @@ function refresh():void {
   setIcon($("anchor-btn"),tab?.state.anchor?"anchorReturn":"anchor",tab?.state.anchor?`返回锚点 · 第 ${tab.state.anchor.page+1} 页`:"设置锚点");
   $("anchor-btn").classList.toggle("active",!!tab?.state.anchor);
   for (const [id,mode] of [["read-tool","off"],["laser-tool","laser"],["highlighter-tool","highlighter"]]) {
-    $(id).classList.toggle("active",viewer.laser.mode===mode); $(id).setAttribute("aria-pressed",String(viewer.laser.mode===mode));
+    const selected = viewer.laser.mode === mode && !viewer.selectingText;
+    $(id).classList.toggle("active",selected); $(id).setAttribute("aria-pressed",String(selected));
   }
+  $("text-tool").classList.toggle("active",viewer.selectingText);
+  $("text-tool").setAttribute("aria-pressed",String(viewer.selectingText));
   $("fit-width").classList.toggle("active",tab?.fitMode==="width"); $("fit-page").classList.toggle("active",tab?.fitMode==="page");
   $("reading-detail").textContent=tab ? `${viewer.desk.mode==="desk"?`自由桌面 · ${viewer.tabList.length} 份文档`:tab.state.readingMode==="paper"?"纸叠阅读":"单页阅读"} · ${viewer.laser.mode==="off"?"本地 PDF":viewer.laser.mode==="laser"?"激光笔":"激光荧光笔"}` : "本地 PDF · 无需账号";
   document.title=tab ? `${tab.title} — Lightning` : "Lightning · PDF 阅读器";
@@ -143,13 +152,16 @@ action("startup-settings-btn",()=>{capture.cancel();viewer.cancelInteraction();w
 action("document-frame",()=>{const tab=viewer.activeTab;if(tab)viewer.desk.toggleFrame(tab.id);});
 action("workspace-desk",()=>{capture.cancel();viewer.desk.setMode("desk");});action("workspace-focus",()=>{capture.cancel();viewer.desk.setMode("focus");});
 action("appearance-btn",async()=>{capture.cancel();viewer.cancelInteraction();shortcuts.releaseAll();await appearance.openSettings();});
+action("paper-settings-btn",()=>{capture.cancel();viewer.cancelInteraction();shortcuts.releaseAll();openPaperSettings(viewer);});
 action("open-btn",chooseFiles); document.querySelector<HTMLElement>(".empty-open")!.onclick=()=>$("open-btn").click();
 action("prev-btn",()=>viewer.prev()); action("next-btn",()=>viewer.next());
 action("zoom-in",()=>viewer.zoomIn()); action("zoom-out",()=>viewer.zoomOut()); action("zoom-indicator",()=>viewer.setZoom(1));
 action("fit-width",()=>viewer.fitToWidth()); action("fit-page",()=>viewer.fitToPage()); action("reset-paper",()=>viewer.resetPaperLayout());
 action("anchor-btn",()=>viewer.activeTab?.state.anchor ? viewer.returnToAnchor() : void viewer.setAnchor());
-action("read-tool",()=>viewer.laser.setMode("off")); action("laser-tool",()=>viewer.laser.setMode(viewer.laser.mode==="laser"?"off":"laser"));
-action("highlighter-tool",()=>viewer.laser.setMode(viewer.laser.mode==="highlighter"?"off":"highlighter")); action("clear-ink",()=>viewer.laser.clear());
+action("read-tool",()=>{viewer.setTextSelection(false);viewer.laser.setMode("off");});
+action("text-tool",()=>viewer.setTextSelection(!viewer.selectingText));
+action("laser-tool",()=>{viewer.setTextSelection(false);viewer.laser.setMode(viewer.laser.mode==="laser"?"off":"laser");});
+action("highlighter-tool",()=>{viewer.setTextSelection(false);viewer.laser.setMode(viewer.laser.mode==="highlighter"?"off":"highlighter");}); action("clear-ink",()=>viewer.laser.clear());
 action("ink-settings-btn",()=>{ capture.cancel(); viewer.cancelInteraction(); openLaserSettings(viewer.laser,status); });
 action("shortcuts-btn",()=>{ capture.cancel(); viewer.cancelInteraction(); openShortcutSettings(shortcuts); });
 action("capture-btn",()=>capture.start());

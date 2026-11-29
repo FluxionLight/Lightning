@@ -1,0 +1,23 @@
+.paper-settings { width: min(480px, calc(100vw - 32px)); }
+.paper-settings-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.paper-settings-heading h2 { margin: 0; }
+.paper-settings-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paper-tone-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 22px 0; }
+.paper-tone { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 5px; color: var(--text); background: var(--surface-alt); border: 2px solid transparent; border-radius: 18px; font-size: 12px; }
+.paper-tone[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-container); }
+.paper-tone-sample { display: grid; place-items: center; height: 66px; width: 48px; border-radius: 7px; font: 22px Georgia, serif; box-shadow: 0 2px 8px #0002; color: #28312a; }
+.paper-tone-sample.normal { background: white; }
+.paper-tone-sample.green { background: #e5f2e4; }
+.paper-tone-sample.yellow { background: #fff4d5; }
+.paper-tone-sample.dark { background: #17191d; color: #e9e9e9; }
+.paper-check { display: flex; align-items: start; gap: 10px; margin: 18px 0; line-height: 1.6; font-size: 13px; cursor: pointer; }
+.paper-check input { flex: none; margin: 4px 0 0; accent-color: var(--accent); width: 17px; height: 17px; }
+.paper-settings .settings-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pdf-text-layer { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; line-height: 1; }
+.pdf-text-layer .pdf-text-char { position: absolute; display: block; white-space: pre; color: transparent; -webkit-text-fill-color: transparent; user-select: text !important; -webkit-user-select: text !important; pointer-events: auto; cursor: text; font-family: sans-serif; line-height: 1; transform-origin: left top; }
+.pdf-text-layer .pdf-text-break { font-size: 0; height: 0; pointer-events: none; }
+.pdf-text-char::selection { background: #78aaff70; color: transparent; -webkit-text-fill-color: transparent; }
+#reading-workspace[data-ink="laser"] .pdf-text-char,
+#reading-workspace[data-ink="highlighter"] .pdf-text-char { pointer-events: none; }
+.pdf-laser-layer { z-index: 2; }
+.tab-document-flight .pdf-text-layer { display: none; }

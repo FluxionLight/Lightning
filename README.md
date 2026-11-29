@@ -4,11 +4,13 @@ CRH源于对于多应用辗转阅读的困扰，而在构建一个比较好的PD
 
 ## 当前版本
 
-Lightning 0.7.0 支持 Windows / Ubuntu / Android，采用 Rust + Tauri 2 + PDFium，前端为 TypeScript + Vite，无前端框架。运行不依赖 CRH、Node、Python、账号或 AI 服务。
+Lightning 0.8.0 的源码支持 Windows / Ubuntu / Android，采用 Rust + Tauri 2 + PDFium，前端为 TypeScript + Vite，无前端框架。运行不依赖 CRH、Node、Python、账号或 AI 服务。
 
 - 单行文件标签与窗口三键，应用功能收进左侧折叠菜单，阅读工具默认展开为线条图标。
 - 本地 PDF 文件选择、拖放、多标签、书签目录，阅读进度自动恢复。
-- 每份文件左上角有自己的目录按钮，目录贴在该文件左侧并随其移动，切换文件时自动收起；桌面对象禁用浏览器文字 / 图片选区。
+- 每份 PDF 独立记忆普通、淡绿、淡黄或深色纸张，可勾选夜间反转嵌入图片和加深颜色。纸张效果用于阅读显示。
+- 有原生文字的页面支持拖选和复制。触屏可使用「选择文字」工具长按，图片型页面保持不可选。
+- 每份文件左上角有自己的目录按钮，目录贴在该文件左侧并随其移动，切换文件时自动收起；文字选区限于当前 PDF 的原生文字。
 - 标签收纳：纸张与纸叠缩回对应标签，再次点击动画展开到原处；中途点击可反向播放，关闭仍用 ×。
 - 每份文档独立选择摊开纸张或框内阅读；阅读框可拖动、调整宽高，翻页按框边缘对齐。
 - 可选启动时重开上次文件组，恢复摆放、收纳状态、阅读框和阅读位置，或每次从第 1 页开始。
@@ -34,7 +36,7 @@ Lightning 0.7.0 支持 Windows / Ubuntu / Android，采用 Rust + Tauri 2 + PDFi
 
 ## 开始使用
 
-Windows x64 用户可从 GitHub Releases 下载安装程序并双击运行。安装包包含 PDFium 和许可证，缺少 WebView2 Runtime 时会联网安装。[下载 Windows 0.7.0 安装程序](https://github.com/FluxionLight/Lightning/releases/download/v0.7.0/Lightning_0.7.0_x64-setup.exe)
+Windows x64 用户可从 GitHub Releases 下载安装程序并双击运行。安装包包含 PDFium 和许可证，缺少 WebView2 Runtime 时会联网安装。[下载 Windows 0.8.0 安装程序](https://github.com/FluxionLight/Lightning/releases/download/v0.8.0/Lightning_0.8.0_x64-setup.exe)
 
 Ubuntu 安装包为 `release/Lightning_0.7.0_amd64.deb`。在该目录执行 `sudo apt install ./Lightning_0.7.0_amd64.deb`，然后从应用菜单启动。以 Ubuntu 22.04 为构建基线，已在 24.04 核对安装与运行；详见 [Ubuntu 安装说明](docs/ubuntu.md)。
 

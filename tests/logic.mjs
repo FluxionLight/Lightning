@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {mkdir,readFile,writeFile} from "node:fs/promises";
 import ts from "typescript";
 const output=new URL("../test-results/modules/",import.meta.url);await mkdir(output,{recursive:true});
-for(const name of ["pdf-render-cache","paper-layout","reading-state","shortcuts","pdf-laser","lazy-desk"]) {
+for(const name of ["pdf-render-cache","paper-layout","paper-appearance","reading-state","shortcuts","pdf-laser","lazy-desk"]) {
   const source=await readFile(new URL(`../src/${name}.ts`,import.meta.url),"utf8");
   let js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
   js=js.replace(/from "(\.\/[^"]+)"/g,'from "$1.mjs"');await writeFile(new URL(`${name}.mjs`,output),js);

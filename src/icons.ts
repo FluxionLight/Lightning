@@ -1,4 +1,6 @@
 const paths = {
+  paperTone:'<path d="M6 3h9l4 4v14H6Z"/><path d="M15 3v5h4M9 12h7M9 16h5"/>',
+  textSelect:'<path d="M5 5h14M12 5v14M8 19h8M3 3v5M21 3v5"/>',
   frame:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 8h18M8 11v7h8v-7"/>',
   startup:'<path d="M7 3H3v18h18v-4M11 3h10v10M21 3l-11 11"/>',
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',

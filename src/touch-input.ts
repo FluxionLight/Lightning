@@ -1,6 +1,6 @@
 import type {PdfViewer} from "./pdf-viewer";
 type Point={x:number;y:number};
-type Touch={id:number;viewport:HTMLElement;last:Point;start:Point;excess:number;horizontal:number;pinched:boolean;distance:number;inking:boolean;};
+type Touch={id:number;viewport:HTMLElement;last:Point;start:Point;excess:number;horizontal:number;pinched:boolean;distance:number;inking:boolean;selecting:boolean;};
 export function initTouchInput(viewer:PdfViewer,blocked:()=>boolean,run:(task:()=>Promise<unknown>)=>void):void {
   const points=new Map<number,Point>();let touch:Touch|null=null;
   const clear=()=>{points.clear();touch=null;};
@@ -12,14 +12,14 @@ export function initTouchInput(viewer:PdfViewer,blocked:()=>boolean,run:(task:()
     const id=touch?.id??Number(viewport.dataset.tab);if(!Number.isFinite(id))return;
     if(points.size>=2)return;
     const point={x:event.clientX,y:event.clientY};points.set(event.pointerId,point);
-    if(!touch){touch={id,viewport,last:point,start:point,excess:0,horizontal:0,pinched:false,distance:0,inking:viewer.laser.mode!=="off"};if(viewer.activeTab?.id!==id)run(()=>viewer.activate(id));}
-    if(points.size>=2){touch.pinched=true;const [a,b]=[...points.values()];touch.distance=Math.hypot(a.x-b.x,a.y-b.y);viewer.cancelInteraction();}
-    if(touch.inking&&!touch.pinched)return;
+    if(!touch){touch={id,viewport,last:point,start:point,excess:0,horizontal:0,pinched:false,distance:0,inking:viewer.laser.mode!=="off",selecting:viewer.selectingText&&!!el.closest(".pdf-text-char")};if(viewer.activeTab?.id!==id)run(()=>viewer.activate(id));}
+    if(points.size>=2){touch.pinched=true;const [a,b]=[...points.values()];touch.distance=Math.hypot(a.x-b.x,a.y-b.y);getSelection()?.removeAllRanges();viewer.cancelInteraction();}
+    if((touch.inking||touch.selecting)&&!touch.pinched)return;
     event.preventDefault();event.stopImmediatePropagation();viewport.setPointerCapture(event.pointerId);
   },true);
   document.addEventListener("pointermove",event=>{
     if(!touch||!points.has(event.pointerId))return;
-    if(touch.inking&&!touch.pinched){points.set(event.pointerId,{x:event.clientX,y:event.clientY});return;}
+    if((touch.inking||touch.selecting)&&!touch.pinched){points.set(event.pointerId,{x:event.clientX,y:event.clientY});return;}
     event.preventDefault();event.stopImmediatePropagation();
     if(blocked()){clear();return;}
     const point={x:event.clientX,y:event.clientY};points.set(event.pointerId,point);
@@ -37,7 +37,7 @@ export function initTouchInput(viewer:PdfViewer,blocked:()=>boolean,run:(task:()
   },{capture:true,passive:false});
   document.addEventListener("pointerup",event=>{
     if(!touch||!points.has(event.pointerId))return;
-    if(touch.inking&&!touch.pinched){clear();return;}
+    if((touch.inking||touch.selecting)&&!touch.pinched){clear();return;}
     event.preventDefault();event.stopImmediatePropagation();points.delete(event.pointerId);
     const finished=touch;
     if(!points.size){clear();if(!finished.pinched){const delta=Math.abs(finished.excess)>65?Math.sign(finished.excess):Math.abs(finished.horizontal)>90&&Math.abs(finished.horizontal)>Math.abs(finished.last.y-finished.start.y)*1.4?Math.sign(finished.horizontal):0;if(delta)run(()=>viewer.turnDocument(finished.id,delta));}}

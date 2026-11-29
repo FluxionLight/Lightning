@@ -42,6 +42,7 @@ export function installTauriMock() {
         return{tabId,path:args.path,pageCount:10,pageWidth:420,pageHeight:594,baseScale:2};
       }
       if(command==="close_pdf"){docs.delete(args.tabId);mock.closes.push(args.tabId);return;}
+      if(command==="page_text_layout")return clone(mock.textLayouts?.[args.tabId]?.[args.pageIndex]??[]);
       if(command==="get_outline"){
         (mock.outlineRequests??=[]).push(args.tabId);
         if(mock.outlineDelay)await new Promise(r=>setTimeout(r,mock.outlineDelay));

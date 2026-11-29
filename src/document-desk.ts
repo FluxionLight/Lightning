@@ -227,6 +227,7 @@ export class DocumentDesk {
     card.addEventListener("pointerdown",e=>{
       if(this.mode!=="desk"||e.button!==0||!e.isPrimary)return;
       const target=e.target as HTMLElement,isResize=!!target.closest(".document-resize");
+      if (!isResize && target.closest(".pdf-text-char") && !this.space) return;
       if(!isResize&&this.root.dataset.ink!=="off"&&this.root.dataset.ink&&!target.closest(".document-handle"))return;
       if(!isResize&&target.closest("button,.paper-panel,.ocr-overlay,svg[data-mode=laser],svg[data-mode=highlighter]"))return;
       if(!isResize&&!target.closest(".pdf-viewport,.document-handle"))return;

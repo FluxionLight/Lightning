@@ -6,6 +6,9 @@ import { PaperStack } from "./paper-stack";
 import { defaultPaperLayout, normalizePaperLayout, normalizeReadingViews } from "./paper-layout";
 import type { PaperSide } from "./paper-layout";
 import { DocumentDesk } from "./document-desk";
+import type { PaperAppearance } from "./types";
+import { normalizePaperAppearance, paperAppearanceKey } from "./paper-appearance";
+import { PdfTextLayer } from "./pdf-text-layer";
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 8.0;
@@ -47,6 +50,8 @@ export class PdfViewer {
   private returningAnchors = new Set<number>();
   private passiveSeq = new Map<number,number>();
   private positions = new Map<number,Position>();
+  private textLayers = new Map<number, PdfTextLayer>();
+  selectingText = false;
 
   constructor(
     private container: HTMLElement,
@@ -190,6 +195,7 @@ export class PdfViewer {
     if (!info.pageCount) { await invoke("close_pdf", { tabId: info.tabId }); throw Error("PDF 中没有可阅读的页面"); }
     state.paperLayout = normalizePaperLayout(state.paperLayout);
     state.paperReadingViews = normalizeReadingViews(state.paperReadingViews);
+    state.paperAppearance = normalizePaperAppearance(state.paperAppearance);
     const tab: PdfTab = {
       id: info.tabId,
       path: info.path,
@@ -224,6 +230,7 @@ export class PdfViewer {
     if (idx < 0) return;
 
     this.tabs.splice(idx, 1);
+    this.textLayers.get(tabId)?.destroy(); this.textLayers.delete(tabId);
     const closedSurface=this.desk.surface(tabId);if(closedSurface)this.observer.unobserve(closedSurface.container);
     try {
     if (this.activeId === tabId) {
@@ -301,14 +308,14 @@ export class PdfViewer {
     this.onStateChange();
     try {
       let rasterZoom=this.renderZoom(tab);
-      let rendered = await this.cache.request({ tabId: tab.id, pageIndex, zoom: rasterZoom });
+      let rendered = await this.cache.request({ tabId: tab.id, pageIndex, zoom: rasterZoom, appearance: { ...tab.state.paperAppearance } });
       if (!rendered || seq !== this.renderSeq || this.activeTab !== tab) return false;
       // A landscape or differently sized page must still fit before it enters the animation.
       if (this.desk.mode === "desk" || tab.fitMode !== "none") {
         const zoom = this.desk.mode==="desk"?this.renderZoom(tab,rendered.pageWidthPt):this.fitZoom(tab, tab.fitMode as "page"|"width", rendered.pageWidthPt, rendered.pageHeightPt);
         if (Math.abs(rasterZoom - zoom) >= 0.003) {
           rasterZoom=zoom;if(this.desk.mode==="focus")tab.zoom=zoom;
-          rendered = await this.cache.request({ tabId: tab.id, pageIndex, zoom });
+          rendered = await this.cache.request({ tabId: tab.id, pageIndex, zoom, appearance: { ...tab.state.paperAppearance } });
           if (!rendered || seq !== this.renderSeq || this.activeTab !== tab) return false;
         }
       }
@@ -324,6 +331,7 @@ export class PdfViewer {
       const scrollProgress = scrollRange > 0 ? this.container.scrollTop / scrollRange : 0;
       tab.pageWidthPt = rendered.pageWidthPt; tab.pageHeightPt = rendered.pageHeightPt;
       img=this.commitImage(this.host,img);
+      this.attachText(tab, img);
       this.desk.positionPage(tab.id,position,oldRect);
       const newRange = Math.max(0, this.container.scrollHeight - this.container.clientHeight);
       this.container.scrollTop = typeof position === "object" ? position.scrollY * newRange : position === "end" ? newRange : position === "start" ? 0 : scrollProgress * newRange;
@@ -452,6 +460,46 @@ export class PdfViewer {
     if(this.shownTab===tab.id&&this.shownPage===tab.page)this.prefetch(tab,this.renderSeq);
   }
 
+  setTextSelection(enabled: boolean): void {
+    this.selectingText = enabled;
+    if (enabled) this.laser.setMode("off");
+    this.desk.root.dataset.textSelection = String(enabled);
+    this.onStateChange();
+  }
+
+  async setPaperAppearance(tabId: number, appearance: PaperAppearance): Promise<void> {
+    const tab = this.tabs.find(item => item.id === tabId);
+    if (!tab) return;
+    const previous = tab.state.paperAppearance;
+    const next = normalizePaperAppearance(appearance);
+    if (paperAppearanceKey(previous) === paperAppearanceKey(next)) return;
+    tab.state.paperAppearance = next;
+    this.stacks.get(tabId)?.cancel();
+    this.onStateChange();
+    try {
+      if (this.activeTab === tab) {
+        this.updateStack(tab);
+        await this.renderActive();
+      } else this.refreshInactive();
+    } catch (error) {
+      if (tab.state.paperAppearance === next) {
+        tab.state.paperAppearance = previous;
+        this.onStateChange();
+        if (this.activeTab === tab) await this.renderActive();
+      }
+      throw error;
+    }
+  }
+
+  private attachText(tab: PdfTab, image: HTMLImageElement): void {
+    let layer = this.textLayers.get(tab.id);
+    if (!layer) {
+      layer = new PdfTextLayer(tab.id, message => this.reportError(message));
+      this.textLayers.set(tab.id, layer);
+    }
+    layer.attach(image);
+  }
+
   private makeImage(rendered: RenderedPage, tabId: number,quality:number): HTMLImageElement {
     const img = new Image();
     img.src = `data:image/png;base64,${rendered.imageBase64}`;
@@ -466,6 +514,7 @@ export class PdfViewer {
     img.dataset.page = String(rendered.pageIndex);
     img.dataset.tab = String(tabId);
     img.dataset.quality=quality.toFixed(4);
+    img.dataset.appearance=paperAppearanceKey(tab?.state.paperAppearance);
     img.draggable = false;
     return img;
   }
@@ -474,7 +523,7 @@ export class PdfViewer {
     const previous=host.querySelector<HTMLImageElement>(".pdf-page");
     if(previous&&previous.dataset.tab===image.dataset.tab&&previous.dataset.page===image.dataset.page&&!previous.dataset.moving){
       // Keep the wheel target alive while a continuous zoom gesture refreshes its pixels.
-      previous.src=image.src;previous.width=image.width;previous.height=image.height;previous.dataset.quality=image.dataset.quality;return previous;
+      previous.src=image.src;previous.width=image.width;previous.height=image.height;previous.dataset.quality=image.dataset.quality;previous.dataset.appearance=image.dataset.appearance;return previous;
     }
     const sheet=document.createElement("div");sheet.className="pdf-sheet";sheet.append(image);host.replaceChildren(sheet);return image;
   }
@@ -492,8 +541,8 @@ export class PdfViewer {
   endPaperReading(): void { this.stack.endReading(); }
 
   private updateStack(tab: PdfTab): void {
-    this.stack.update(tab, page => this.cache.peek({ tabId: tab.id, pageIndex: page, zoom: this.stack.thumbnailZoom(page, tab) })
-      ?? this.cache.peek({ tabId: tab.id, pageIndex: page, zoom: THUMB_ZOOM }));
+    this.stack.update(tab, page => this.cache.peek({ tabId: tab.id, pageIndex: page, zoom: this.stack.thumbnailZoom(page, tab), appearance: tab.state.paperAppearance })
+      ?? this.cache.peek({ tabId: tab.id, pageIndex: page, zoom: THUMB_ZOOM, appearance: tab.state.paperAppearance }));
   }
 
   private prefetch(tab: PdfTab, seq: number): void {
@@ -507,7 +556,7 @@ export class PdfViewer {
     if (zoom <= 1.5) requests.push(...adjacent.map(pageIndex => ({ pageIndex, zoom, preview: false })));
     if (tab.state.readingMode === "paper") requests.push(...thumbs.slice(2).map(pageIndex => ({ pageIndex, zoom: THUMB_ZOOM, preview: true })));
     for (const request of requests) {
-      void this.cache.request({ tabId: tab.id, pageIndex: request.pageIndex, zoom: request.zoom }, true).then(rendered => {
+      void this.cache.request({ tabId: tab.id, pageIndex: request.pageIndex, zoom: request.zoom, appearance: { ...tab.state.paperAppearance } }, true).then(rendered => {
         if (rendered && revision === this.previewRevision && seq === this.renderSeq && this.activeTab === tab && tab.page === page && request.preview) this.stack.thumbnail(request.pageIndex, rendered);
       }).catch(() => {}); // A missing preview must never prevent reading the full page.
     }
@@ -522,24 +571,24 @@ export class PdfViewer {
   private refreshInactive(): void {
     if(this.desk.mode!=="desk")return;
     for(const tab of this.tabs){
-      if(tab===this.activeTab||this.desk.isStowed(tab.id))continue;const view=this.desk.surface(tab.id),shown=view?.host.querySelector<HTMLImageElement>(".pdf-page");if(!view||view.container.getAttribute("aria-busy")==="true"||shown?.dataset.page===String(tab.page)&&shown.dataset.quality===this.renderZoom(tab).toFixed(4))continue;
+      if(tab===this.activeTab||this.desk.isStowed(tab.id))continue;const view=this.desk.surface(tab.id),shown=view?.host.querySelector<HTMLImageElement>(".pdf-page");if(!view||view.container.getAttribute("aria-busy")==="true"||shown?.dataset.page===String(tab.page)&&shown.dataset.quality===this.renderZoom(tab).toFixed(4)&&shown.dataset.appearance===paperAppearanceKey(tab.state.paperAppearance))continue;
       const page=tab.page,seq=(this.passiveSeq.get(tab.id)??0)+1;this.passiveSeq.set(tab.id,seq);view.container.setAttribute("aria-busy","true");view.card.classList.add("document-loading");
       const valid=()=>this.tabs.includes(tab)&&this.activeTab!==tab&&tab.page===page&&this.passiveSeq.get(tab.id)===seq;
       void(async()=>{
         try{
-          let rasterZoom=this.renderZoom(tab),rendered=await this.cache.request({tabId:tab.id,pageIndex:page,zoom:rasterZoom},true);if(!rendered||!valid())return;
+          let rasterZoom=this.renderZoom(tab),rendered=await this.cache.request({tabId:tab.id,pageIndex:page,zoom:rasterZoom,appearance:{...tab.state.paperAppearance}},true);if(!rendered||!valid())return;
           if(this.desk.mode==="desk"||tab.fitMode!=="none"){
             const zoom=this.desk.mode==="desk"?this.renderZoom(tab,rendered.pageWidthPt):this.fitZoom(tab,tab.fitMode as "page"|"width",rendered.pageWidthPt,rendered.pageHeightPt,view.container);
-            if(Math.abs(rasterZoom-zoom)>=.003){rasterZoom=zoom;if(this.desk.mode==="focus")tab.zoom=zoom;rendered=await this.cache.request({tabId:tab.id,pageIndex:page,zoom},true);if(!rendered||!valid())return;}
+            if(Math.abs(rasterZoom-zoom)>=.003){rasterZoom=zoom;if(this.desk.mode==="focus")tab.zoom=zoom;rendered=await this.cache.request({tabId:tab.id,pageIndex:page,zoom,appearance:{...tab.state.paperAppearance}},true);if(!rendered||!valid())return;}
           }
           const image=this.makeImage(rendered,tab.id,rasterZoom);await image.decode();if(!valid())return;
           const previous=view.host.querySelector<HTMLImageElement>(".pdf-page"),oldRect=previous?.getBoundingClientRect(),backward=previous&&Number(previous.dataset.page)>page;
           const position=this.positions.get(tab.id)??(backward?"end":"start");
           const fraction=view.container.scrollTop/Math.max(1,view.container.scrollHeight-view.container.clientHeight);
-          this.commitImage(view.host,image);
+          this.attachText(tab,this.commitImage(view.host,image));
           tab.pageWidthPt=rendered.pageWidthPt;tab.pageHeightPt=rendered.pageHeightPt;
           this.desk.positionPage(tab.id,position,oldRect);
-          const stack=this.stacks.get(tab.id)!;stack.setEnabled(tab.state.readingMode==="paper");if(previous?.dataset.page===String(page))stack.reflow();else stack.update(tab,p=>this.cache.peek({tabId:tab.id,pageIndex:p,zoom:THUMB_ZOOM}));
+          const stack=this.stacks.get(tab.id)!;stack.setEnabled(tab.state.readingMode==="paper");if(previous?.dataset.page===String(page))stack.reflow();else stack.update(tab,p=>this.cache.peek({tabId:tab.id,pageIndex:p,zoom:THUMB_ZOOM,appearance:tab.state.paperAppearance}));
           const range=Math.max(0,view.container.scrollHeight-view.container.clientHeight);
           view.container.scrollTop=typeof position==="object"?position.scrollY*range:position==="end"?range:position==="preserve"?fraction*range:0;
           if(typeof position==="object")view.container.scrollLeft=position.scrollX*Math.max(0,view.container.scrollWidth-view.container.clientWidth);
