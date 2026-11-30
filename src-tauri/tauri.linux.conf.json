@@ -3,7 +3,7 @@
   "bundle": {
     "targets": ["deb"],
     "category": "Productivity",
-    "resources": { "pdfium/linux-x64/libpdfium.so": "libpdfium.so", "pdfium/linux-x64/LICENSE": "licenses/pdfium-binaries-LICENSE", "pdfium/linux-x64/licenses/": "licenses/pdfium/" },
+    "resources": { "../LICENSE": "licenses/Lightning-MIT-LICENSE", "pdfium/linux-x64/libpdfium.so": "libpdfium.so", "pdfium/linux-x64/LICENSE": "licenses/pdfium-binaries-LICENSE", "pdfium/linux-x64/licenses/": "licenses/pdfium/" },
     "fileAssociations": [{ "ext": ["pdf"], "name": "PDF document", "mimeType": "application/pdf" }],
     "linux": {
       "deb": {

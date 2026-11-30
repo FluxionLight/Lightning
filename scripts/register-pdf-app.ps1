@@ -1,14 +1,28 @@
-param([string]$Executable = 'F:\Lightning\release\Lightning-0.6.0-windows-x64\Lightning.exe')
+﻿param([string]$Executable)
 $ErrorActionPreference = 'Stop'
+if (-not $Executable) {
+    $installed = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Lightning' -ErrorAction SilentlyContinue
+    if ($installed.InstallLocation) {
+        $Executable = Join-Path $installed.InstallLocation.Trim('"') 'lightning.exe'
+    } else {
+        $Executable = Join-Path $env:LOCALAPPDATA 'Lightning\lightning.exe'
+    }
+}
 $exe = (Resolve-Path -LiteralPath $Executable).ProviderPath
 if ([System.IO.Path]::GetFileName($exe) -ne 'Lightning.exe') { throw 'Expected the Lightning executable' }
 if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $exe) 'pdfium.dll'))) { throw 'Missing PDFium library' }
 $progId = 'com.lightning.pdfreader.pdf'
 $command = '"' + $exe + '" "%1"'
 $icon = '"' + $exe + '",0'
+function Get-PreviousCommand([string]$Path) {
+    $key = Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue
+    if ($key) { $key.GetValue('') }
+}
 $backup = [ordered]@{
     recordedAt = (Get-Date).ToString('o')
     previousPdfProgId = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice' -ErrorAction SilentlyContinue).ProgId
+    previousCommand = Get-PreviousCommand "HKCU:\Software\Classes\$progId\shell\open\command"
+    previousApplicationCommand = Get-PreviousCommand 'HKCU:\Software\Classes\Applications\Lightning.exe\shell\open\command'
     executable = $exe
     registeredProgId = $progId
 }

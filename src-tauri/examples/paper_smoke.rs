@@ -74,12 +74,13 @@ fn main() {
     let mut bright_text = 0;
     for y in 216..231 {
         for x in 65..130 {
-            if original.get_pixel(x, y)[0] < 10 && preserved.get_pixel(x, y)[0] > 240 {
+            // Font rasterizers differ in how many fully black pixels small glyphs contain.
+            if original.get_pixel(x, y)[0] < 100 && preserved.get_pixel(x, y)[0] > 210 {
                 bright_text += 1;
             }
         }
     }
-    assert!(bright_text > 5, "text over images must still invert");
+    assert!(bright_text > 20, "text over images must still invert");
     let nested = render(2, PaperTone::Dark, false, false);
     assert_eq!(nested.get_pixel(60, 200), original.get_pixel(60, 200));
     let scanned = render(1, PaperTone::Dark, false, false);

@@ -2,6 +2,9 @@ $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $out=Join-Path $root 'test-results/android-native'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
+$version=(Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
+$stop=Join-Path $out 'stop'
+if(Test-Path -LiteralPath $stop -PathType Leaf){Remove-Item -LiteralPath $stop}
 $manager='D:\MuMuPlayer\nx_main\MuMuManager.exe'
 $adb='D:\MuMuPlayer\nx_main\adb.exe'
 & $manager control -v 0 launch
@@ -16,7 +19,7 @@ if(!$ready){throw 'Android emulator did not finish starting'}
 $device='127.0.0.1:'+$info.adb_port
 & $adb connect $device
 & $manager control -v 0 hide_window
-& $adb -s $device install -r (Join-Path $root 'release/Lightning_0.7.0_android.apk')
+& $adb -s $device install -r (Join-Path $root "release/Lightning_${version}_android.apk")
 if($LASTEXITCODE -ne 0){throw 'APK install failed'}
 & $adb -s $device push (Join-Path $root 'tests/fixtures/reading-sample.pdf') '/sdcard/Download/Lightning-QA-20261027.pdf'
 & $adb -s $device shell am start -n 'com.lightning.pdfreader/.MainActivity'

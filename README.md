@@ -38,9 +38,9 @@ Lightning 0.8.0 的源码支持 Windows / Ubuntu / Android，采用 Rust + Tauri
 
 Windows x64 用户可从 GitHub Releases 下载安装程序并双击运行。安装包包含 PDFium 和许可证，缺少 WebView2 Runtime 时会联网安装。[下载 Windows 0.8.0 安装程序](https://github.com/FluxionLight/Lightning/releases/download/v0.8.0/Lightning_0.8.0_x64-setup.exe)
 
-Ubuntu 安装包为 `release/Lightning_0.7.0_amd64.deb`。在该目录执行 `sudo apt install ./Lightning_0.7.0_amd64.deb`，然后从应用菜单启动。以 Ubuntu 22.04 为构建基线，已在 24.04 核对安装与运行；详见 [Ubuntu 安装说明](docs/ubuntu.md)。
+Ubuntu 安装包为 `release/Lightning_0.8.0_amd64.deb`。在该目录执行 `sudo apt install ./Lightning_0.8.0_amd64.deb`，然后从应用菜单启动。以 Ubuntu 22.04 为构建基线，已在 24.04 核对安装与运行；详见 [Ubuntu 安装说明](docs/ubuntu.md)。[下载 Ubuntu 0.8.0 安装包](https://github.com/FluxionLight/Lightning/releases/download/v0.8.0/Lightning_0.8.0_amd64.deb)
 
-Android 安装包为 `release/Lightning_0.7.0_android.apk`，适用于 Android 8.0 及以上的 ARM64 / x86_64。手机默认专注阅读，支持单指滚动与边缘翻页、双指缩放，以及外接键鼠；保留截图，不提供移动 OCR。详见 [Android 操作与构建](docs/android.md)。
+Android 安装包为 `release/Lightning_0.8.0_android.apk`，适用于 Android 8.0 及以上的 ARM64 / x86_64。手机默认专注阅读，支持单指滚动与边缘翻页、双指缩放，以及外接键鼠；保留截图，不提供移动 OCR。详见 [Android 操作与构建](docs/android.md)。[下载 Android 0.8.0 安装包](https://github.com/FluxionLight/Lightning/releases/download/v0.8.0/Lightning_0.8.0_android.apk)
 
 [Ubuntu 实际阅读界面](docs/images/ubuntu.png) · [Ubuntu 主题设置](docs/images/ubuntu-theme.png)
 

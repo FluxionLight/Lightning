@@ -8,7 +8,13 @@
 
 原生像素检查使用新增合成 `content-sample.pdf`，验证白底替换、彩色内容保持、灰色加深、夜间图片反转 / 保色、图片上方文字、嵌套 Form、透明图片遮罩与裁切、图片型页面无文字、旋转页面字符坐标，以及切换效果后原始渲染逐像素不变。4 项 Rust 单元测试通过，包含纸张设置原子保存与非法设置保护。
 
-真实 Windows WebView2 / PDFium 的 5 项检查通过，使用实际鼠标拖选和复制、纸张及图片开关、图片型页面 Ctrl+A 无整页选区、缩放及翻页后的选择层对齐。结果为 `test-results/native-content/results.json`，截图为 `test-results/native-content/native-paper-content.png`。新增浏览器结果位于 `test-results/content-results.json`。触屏文字长按尚待真实手机复测，Ubuntu 与 Android 本次仅更新源码。
+真实 Windows WebView2 / PDFium 的 5 项检查通过，使用实际鼠标拖选和复制、纸张及图片开关、图片型页面 Ctrl+A 无整页选区、缩放及翻页后的选择层对齐。结果为 `test-results/native-content/results.json`，截图为 `test-results/native-content/native-paper-content.png`。新增浏览器结果位于 `test-results/content-results.json`。触屏文字长按尚待真实手机复测。
+
+2026-11-30 补齐 Ubuntu 与 Android 0.8.0 安装包。Ubuntu 基于 22.04 构建，4 项 Rust 单元与 PDF / OCR 冒烟通过，24.04 独立环境中实际安装 / 阅读 / 目录 / 纸叠 / 截图 / OCR / 主题 / 卸载通过。Linux 另通过纸张效果、嵌图保色、透明遮罩及旋转文字坐标检查。小字像素断言已兼容不同系统的抗锯齿差异。结果为 `test-results/ubuntu-08/` 和 `test-results/linux-08-paper.log`。
+
+Android APK 版本为 0.8.0 / versionCode 8000，包含 ARM64 与 x86_64，签名与 0.7.0 相同。v2 / v3 签名和 16 KiB 对齐检查通过。在 Android 12 模拟器中覆盖安装，实际通过系统文件选择器打开 PDF 并切换夜间纸张，截图为 `test-results/android-native/read08.png` 和 `dark08.png`。原生包均包含 Lightning MIT 许可证。
+
+Windows 本机 PDF 默认 ProgID 原先仍指向 0.6.0 便携目录，现已指向已安装的 `F:\LightningPDF\Lightning\lightning.exe`。系统关联解析及实际默认方式打开合成 PDF 均确认启动 0.8.0。注册脚本改为读取当前安装目录，并兼容 Windows PowerShell 的 UTF-8 中文。
 
 ## 0.7 触控板与 Android
 

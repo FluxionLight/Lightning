@@ -7,6 +7,8 @@ export CARGO_TARGET_DIR=/build/target-android CARGO_BUILD_JOBS=4 GRADLE_USER_HOM
 pnpm install --frozen-lockfile
 pnpm tauri android init --ci --skip-targets-install
 android=src-tauri/gen/android
+mkdir -p "$android/app/src/main/assets/licenses"
+cp LICENSE "$android/app/src/main/assets/licenses/Lightning-MIT-LICENSE"
 cp src-tauri/android/LightningFilesPlugin.kt "$android/app/src/main/java/com/lightning/pdfreader/"
 cp src-tauri/android/MainActivity.kt "$android/app/src/main/java/com/lightning/pdfreader/"
 # Keep this release on the installed stable Android SDK.

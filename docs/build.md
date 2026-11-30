@@ -60,7 +60,7 @@ NSIS 配置会携带 PDFium 和许可证；Windows 配置为 WebView2 下载引�
 bash scripts/release-linux.sh
 ```
 
-脚本在 Ubuntu 22.04 容器中准备锁定版本的 Node、pnpm、Rust 及 WebKitGTK 4.1，使用独立构建卷，不复用 Windows 的 node_modules 或 target。先构建前端、运行 Rust 单元与 PDFium / OCR 冒烟，再生成 `release/Lightning_0.7.0_amd64.deb` 和 SHA-256 校验文件。打包后核对 Debian 内部版本，避免把缓存中的旧包重命名为新版本。
+脚本在 Ubuntu 22.04 容器中准备锁定版本的 Node、pnpm、Rust 及 WebKitGTK 4.1，使用独立构建卷，不复用 Windows 的 node_modules 或 target。先构建前端、运行 Rust 单元与 PDFium / OCR 冒烟，再生成 `release/Lightning_0.8.0_amd64.deb` 和 SHA-256 校验文件。打包后核对 Debian 内部版本，避免把缓存中的旧包重命名为新版本。
 
 如果 Docker Hub 不可用，可运行 `bash scripts/linux/import-ubuntu.sh` 从 Canonical 官方源导入经 SHA-256 校验的最小根文件系统，然后设置 `LIGHTNING_LINUX_BASE_IMAGE=lightning-ubuntu:22.04` 再执行发布脚本。Docker 配置仍尊重 `DOCKER_CONFIG`。
 
@@ -74,7 +74,7 @@ Linux PDFium 归档来自同一固定 `chromium/8021` 发行，下载脚本为 `
 
 在 Linux / WSL 中执行 `bash scripts/release-android.sh`。详见 [Android 构建与使用](android.md)。构建脚本准备 SDK 36、NDK 28、Java 17、ARM64 / x86_64 Rust 目标和固定版本 PDFium，使用独立卷生成 Android 项目，再复制 `src-tauri/android/` 中的 Kotlin 模板。APK 最低 API 26，包含两个架构。
 
-Android release 保留 Rust 优化，关闭 Java R8 优化以确保 Tauri 插件的反射回调稳定。最后执行 16 KiB 对齐及 APK 签名验证，输出 `release/Lightning_0.7.0_android.apk` 和 SHA-256。项目签名密钥在 `.android-signing/`，不要提交、输出或与 APK 一起分发；后续更新必须保留并备份。
+Android release 保留 Rust 优化，关闭 Java R8 优化以确保 Tauri 插件的反射回调稳定。最后执行 16 KiB 对齐及 APK 签名验证，输出 `release/Lightning_0.8.0_android.apk` 和 SHA-256。项目签名密钥在 `.android-signing/`，不要提交、输出或与 APK 一起分发；后续更新必须保留并备份。
 
 ## Windows PDFium 重建
 

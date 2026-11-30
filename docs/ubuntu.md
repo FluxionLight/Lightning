@@ -5,7 +5,7 @@
 在安装包所在目录执行：
 
 ```sh
-sudo apt install ./Lightning_0.7.0_amd64.deb
+sudo apt install ./Lightning_0.8.0_amd64.deb
 ```
 
 然后从应用菜单启动 Lightning，或执行 `lightning`。支持把 PDF 拖入窗口，也支持 `lightning "/路径/文件.pdf"`。要设为默认 PDF 应用，可在系统“打开方式”中选择 Lightning，或执行：
